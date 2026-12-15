@@ -3,6 +3,7 @@ package com.example.cfipbench.core
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -127,12 +128,14 @@ object CountryResolver {
     }
 
     suspend fun resolve(entries: List<IpEntry>): List<String> = withContext(Dispatchers.IO) {
-        entries.map { e ->
-            kotlinx.coroutines.async {
-                val local = fromUrl(e.sourceUrl) ?: fromRemark(e.remark)
-                if (local != null) local else geoLimit.withPermit { geoIp(e.ip) }
-            }
-        }.awaitAll()
+        coroutineScope {
+            entries.map { e ->
+                async {
+                    val local = fromUrl(e.sourceUrl) ?: fromRemark(e.remark)
+                    if (local != null) local else geoLimit.withPermit { geoIp(e.ip) }
+                }
+            }.awaitAll()
+        }
     }
 
     /** 供离线/无网时使用：只做本地推断 */
