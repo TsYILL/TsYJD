@@ -41,22 +41,27 @@ class MainActivity : AppCompatActivity() {
         etToken.setSingleLine(true)
         btnSaveToken.text = "粘贴并保存令牌"
 
-        val saved = TokenStore.get(this)
+        var saved = TokenStore.get(this)
+        if (saved.isNotEmpty() && !isTokenValid(saved)) {
+            appendLine("已清除无效的旧内容（长度 ${saved.length}，不是 GitHub 令牌），请重新复制令牌")
+            TokenStore.clear(this)
+            saved = ""
+        }
         if (saved.isNotEmpty()) etToken.hint = "已保存令牌（可直接运行）"
         appendLine("令牌状态：" + if (saved.isNotEmpty()) "已保存，长度 ${saved.length}" else "未保存，需粘贴 GitHub PAT")
 
         btnSaveToken.setOnClickListener {
-            var t = etToken.text.toString().trim()
+            var t = normalizeToken(etToken.text.toString())
             if (t.isEmpty()) {
                 val clip = readClipboard()
                 if (clip.isNotEmpty()) {
-                    t = clip
                     etToken.setText(clip)
-                    appendLine("已从剪贴板填入令牌（长度 ${clip.length}）")
+                    appendLine("已读入剪贴板内容（长度 ${clip.length}）")
+                    t = normalizeToken(clip)
                 }
             }
             if (t.isEmpty()) {
-                appendLine("未取到令牌：先在别处复制完整的 github_pat_ 开头令牌，再点「粘贴并保存令牌」")
+                appendLine("未保存：剪贴板/输入框里的内容不是令牌（看着像一段命令或文字）。请复制 github_pat_ 开头的完整一行再点本按钮。")
             } else {
                 TokenStore.put(this, t)
                 val check = TokenStore.get(this)
@@ -80,16 +85,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun startRun() {
         var token = TokenStore.get(this)
+        if (!isTokenValid(token)) token = ""
         if (token.isEmpty()) {
-            val typed = etToken.text.toString().trim().ifEmpty { readClipboard() }
+            val typed = normalizeToken(etToken.text.toString()).ifEmpty { normalizeToken(readClipboard()) }
             if (typed.isNotEmpty()) {
                 TokenStore.put(this, typed)
                 token = TokenStore.get(this)
-                appendLine("已自动保存令牌（输入框或剪贴板）")
+                appendLine("已自动保存有效令牌")
             }
         }
         if (token.isEmpty()) {
-            appendLine("未取到令牌：先在别处复制完整的 github_pat_ 令牌，再点「粘贴并保存令牌」")
+            appendLine("未取到有效令牌：请复制 github_pat_ 开头的完整一行，再点「粘贴并保存令牌」")
             return
         }
         btnRun.isEnabled = false
@@ -126,6 +132,8 @@ class MainActivity : AppCompatActivity() {
                 appendLine("失败：${e.javaClass.simpleName}: $msg")
                 appendLine("位置：" + (e.stackTrace.firstOrNull()?.toString() ?: "未知"))
                 when {
+                    msg.contains("Unexpected char") || msg.contains("in header value") ->
+                        appendLine("诊断：保存的内容里含换行或空格（多半复制错了文本），请重新复制 github_pat_ 开头的完整一行")
                     msg.contains("401") || msg.contains("403") ->
                         appendLine("诊断：令牌无效或权限不足，确认复制的是完整一行且权限含 Contents: Read and write")
                     msg.contains("GET 001_urls.txt") || msg.contains("PUT 001") ->
@@ -139,6 +147,17 @@ class MainActivity : AppCompatActivity() {
                 btnRun.isEnabled = true
             }
         }
+    }
+
+    /** 只接受单行、无空白、github_pat_/ghp_ 开头的令牌；从一段文本里也能挑出令牌。 */
+    private fun isTokenValid(s: String): Boolean =
+        (s.startsWith("github_pat_") || s.startsWith("ghp_")) &&
+            s.length >= 20 && !s.any { it.isWhitespace() }
+
+    private fun normalizeToken(raw: String): String {
+        val s = raw.trim()
+        if (isTokenValid(s)) return s
+        return Regex("(?:github_pat_|ghp_)[A-Za-z0-9_]+").find(s)?.value ?: ""
     }
 
     /** 读取剪贴板文本；Android 10+ 只允许前台 App 读，此处由按钮点击/前台触发。 */
