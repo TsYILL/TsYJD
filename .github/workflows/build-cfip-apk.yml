@@ -1,23 +1,15 @@
-# 云端编译「内置 001 优选 + 定时提交」APK 的 GitHub Actions 工作流
-# 参考 xianshenglu/cloudflare-ip-tester-app 的 .github/workflows/android_release.yml
-# （该项目的 APK 由 github-actions[bot] 自动发布，证明云端编译 + 发 Release 这条路成熟可用）
-# 本工作流更简单：不需要 npm / React Native / 签名 secrets，直接产 debug APK。
+# 云端编译「点击才更新 001」APK 的 GitHub Actions 工作流。
+# 只在 Actions 页手动 workflow_dispatch 触发（仓库里没有任何定时任务）。
+# 注意：本 workflow 只负责「编译 APK」，不会更新 001；001 只在手机 App 里点按钮时才更新。
 #
-# 用法：把本文件放到仓库 .github/workflows/，Android 工程放到仓库 android/ 目录。
-# 触发：push 到 android/ 或本文件，或在 Actions 页手动 workflow_dispatch。
 # 产物：Actions artifact + Release 里的 app-debug.apk，手机直接下载安装。
-#
-# 前置：仓库 Settings → Actions → General → Workflow permissions 设为 Read and write；
-#       提交 .github/workflows/ 需要令牌具备 Workflows: write 权限。
+# 说明：ubuntu-latest 镜像自带 Android SDK 于 /usr/local/lib/android/sdk，
+#       不再使用 android-actions/setup-android（该 action 会因 sdkmanager 版本/license 交互失败）。
 
 name: build-cfip-apk
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'android/**'
-      - '.github/workflows/build-cfip-apk.yml'
 
 permissions:
   contents: write
@@ -35,11 +27,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages (compileSdk 35)
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Use preinstalled Android SDK
+        run: |
+          SDK=/usr/local/lib/android/sdk
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.0" || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --list_installed | head -20
 
       - name: Install Gradle 8.9
         run: |
@@ -49,7 +46,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -63,4 +60,4 @@ jobs:
           tag_name: apk-${{ github.run_number }}
           name: CfIpBench APK #${{ github.run_number }}
           files: android/app/build/outputs/apk/debug/app-debug.apk
-          body: 自动构建，内置 001 优选与定时提交逻辑，手机直接下载安装。
+          body: 点击才更新 001 的版本；无定时任务、无后台自动执行。手机直接下载安装。
