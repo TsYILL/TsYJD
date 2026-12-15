@@ -98,6 +98,9 @@ class MainActivity : AppCompatActivity() {
         appendLine("===== 开始 =====")
         lifecycleScope.launch {
             try {
+                appendLine("自检：连接 GitHub API…")
+                val probe = withContext(Dispatchers.IO) { GitHubClient.readFile("001_urls.txt", token) }
+                appendLine("自检：API 正常，清单 ${probe.first?.lines()?.size ?: 0} 行")
                 val report = withContext(Dispatchers.Default) {
                     BenchRunner.run(
                         this@MainActivity, token,
@@ -119,7 +122,19 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 tvStage.text = "失败"
-                appendLine("失败：${e.message}")
+                val msg = e.message ?: ""
+                appendLine("失败：${e.javaClass.simpleName}: $msg")
+                appendLine("位置：" + (e.stackTrace.firstOrNull()?.toString() ?: "未知"))
+                when {
+                    msg.contains("401") || msg.contains("403") ->
+                        appendLine("诊断：令牌无效或权限不足，确认复制的是完整一行且权限含 Contents: Read and write")
+                    msg.contains("GET 001_urls.txt") || msg.contains("PUT 001") ->
+                        appendLine("诊断：GitHub API 请求失败，多为手机网络连不上 api.github.com，换网络或开代理后重试")
+                    msg.contains("timeout", true) || msg.contains("failed to connect", true) ||
+                            msg.contains("Unable to resolve", true) || msg.contains("ECONN", true) ->
+                        appendLine("诊断：网络超时或域名不可解析，换网络或开代理后重试")
+                    else -> appendLine("诊断：请把上面「失败：」这一行拍给我，可据此定位")
+                }
             } finally {
                 btnRun.isEnabled = true
             }
