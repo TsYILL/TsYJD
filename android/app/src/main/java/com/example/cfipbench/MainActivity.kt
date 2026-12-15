@@ -1,5 +1,7 @@
 package com.example.cfipbench
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
 import android.text.InputType
 import android.widget.Button
@@ -34,18 +36,27 @@ class MainActivity : AppCompatActivity() {
         tvStage = findViewById(R.id.tvStage)
         tvLog = findViewById(R.id.tvLog)
 
-        // 部分手机 ROM 禁止向密码输入框粘贴长文本；改成可见密码输入，确保令牌能粘贴进去
-        etToken.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        // 纯文本输入：不做密码变体，部分 ROM 的密码框不弹长按粘贴菜单
+        etToken.inputType = InputType.TYPE_CLASS_TEXT
         etToken.setSingleLine(true)
+        btnSaveToken.text = "粘贴并保存令牌"
 
         val saved = TokenStore.get(this)
         if (saved.isNotEmpty()) etToken.hint = "已保存令牌（可直接运行）"
         appendLine("令牌状态：" + if (saved.isNotEmpty()) "已保存，长度 ${saved.length}" else "未保存，需粘贴 GitHub PAT")
 
         btnSaveToken.setOnClickListener {
-            val t = etToken.text.toString().trim()
+            var t = etToken.text.toString().trim()
             if (t.isEmpty()) {
-                appendLine("令牌为空，未保存：请长按输入框粘贴完整的 github_pat_ 开头令牌")
+                val clip = readClipboard()
+                if (clip.isNotEmpty()) {
+                    t = clip
+                    etToken.setText(clip)
+                    appendLine("已从剪贴板填入令牌（长度 ${clip.length}）")
+                }
+            }
+            if (t.isEmpty()) {
+                appendLine("未取到令牌：先在别处复制完整的 github_pat_ 开头令牌，再点「粘贴并保存令牌」")
             } else {
                 TokenStore.put(this, t)
                 val check = TokenStore.get(this)
@@ -64,21 +75,21 @@ class MainActivity : AppCompatActivity() {
         appendLine("只有点「点击运行并更新 001」才会更新 001；无定时任务、无后台自动执行。")
         appendLine("规则：Tcping → 删 -1 与 >100ms → 国家分组、组内延迟升序 → ip:端口#国家编码")
         appendLine("清单以仓库 001_urls.txt 为准（数量不固定），读不到时用内置兜底。")
-        if (saved.isEmpty()) appendLine("先粘贴 GitHub PAT 并点「保存令牌」，或直接点运行（会自动保存输入框里的令牌）。")
+        if (saved.isEmpty()) appendLine("先在别处复制完整令牌，再点「粘贴并保存令牌」（自动从剪贴板取），或直接点运行。")
     }
 
     private fun startRun() {
         var token = TokenStore.get(this)
         if (token.isEmpty()) {
-            val typed = etToken.text.toString().trim()
+            val typed = etToken.text.toString().trim().ifEmpty { readClipboard() }
             if (typed.isNotEmpty()) {
                 TokenStore.put(this, typed)
                 token = TokenStore.get(this)
-                appendLine("已自动保存输入框中的令牌")
+                appendLine("已自动保存令牌（输入框或剪贴板）")
             }
         }
         if (token.isEmpty()) {
-            appendLine("未保存令牌：请长按上方输入框粘贴 github_pat_ 开头的完整令牌，再点「保存令牌」或直接点运行")
+            appendLine("未取到令牌：先在别处复制完整的 github_pat_ 令牌，再点「粘贴并保存令牌」")
             return
         }
         btnRun.isEnabled = false
@@ -113,6 +124,17 @@ class MainActivity : AppCompatActivity() {
                 btnRun.isEnabled = true
             }
         }
+    }
+
+    /** 读取剪贴板文本；Android 10+ 只允许前台 App 读，此处由按钮点击/前台触发。 */
+    private fun readClipboard(): String = try {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = cm.primaryClip
+        if (clip != null && clip.itemCount > 0) {
+            clip.getItemAt(0).text?.toString()?.trim() ?: ""
+        } else ""
+    } catch (_: Exception) {
+        ""
     }
 
     private fun appendLine(s: String) {
