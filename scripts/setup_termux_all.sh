@@ -13,8 +13,16 @@ PY="$HOME/cfip_bench_mobile.py"
 TOKEN="$HOME/.cfip/token"
 LOG="$HOME/cfip.log"
 
-echo "=== 1/6 安装依赖 ==="
+echo "=== 1/6 换国内镜像源 + 安装依赖 ==="
 if command -v pkg >/dev/null 2>&1; then
+  # 官方源 packages.termux.dev 在国内常卡在 2%，幂等替换为清华 TUNA 镜像
+  for f in $(find "$PREFIX/etc/apt" -type f \( -name '*.list' -o -name 'sources.list' \) 2>/dev/null); do
+    sed -i \
+      -e 's@https://packages.termux.dev@https://mirrors.tuna.tsinghua.edu.cn/termux@g' \
+      -e 's@https://packages.termux.org@https://mirrors.tuna.tsinghua.edu.cn/termux@g' \
+      -e 's@https://termux.net@https://mirrors.tuna.tsinghua.edu.cn/termux@g' "$f" 2>/dev/null || true
+  done
+  grep -rh '^deb ' "$PREFIX/etc/apt" 2>/dev/null | head -5 || true
   pkg update -y
   pkg install -y curl python cronie
 else
