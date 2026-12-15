@@ -10,7 +10,7 @@ data class BenchReport(
     val urlsFrom: String
 )
 
-/** 一次完整跑批：读清单 → 测速筛选分组 → 提交 001。供界面与定时任务共用。 */
+/** 一次完整跑批：读清单 → 测速筛选分组 → 提交 001。仅由界面点击「点击运行并更新 001」触发。 */
 object BenchRunner {
     suspend fun run(
         context: Context,
