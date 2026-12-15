@@ -1,6 +1,7 @@
 package com.example.cfipbench
 
 import android.os.Bundle
+import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
@@ -33,33 +34,51 @@ class MainActivity : AppCompatActivity() {
         tvStage = findViewById(R.id.tvStage)
         tvLog = findViewById(R.id.tvLog)
 
+        // 部分手机 ROM 禁止向密码输入框粘贴长文本；改成可见密码输入，确保令牌能粘贴进去
+        etToken.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        etToken.setSingleLine(true)
+
         val saved = TokenStore.get(this)
         if (saved.isNotEmpty()) etToken.hint = "已保存令牌（可直接运行）"
+        appendLine("令牌状态：" + if (saved.isNotEmpty()) "已保存，长度 ${saved.length}" else "未保存，需粘贴 GitHub PAT")
 
         btnSaveToken.setOnClickListener {
             val t = etToken.text.toString().trim()
             if (t.isEmpty()) {
-                appendLine("令牌为空，未保存")
+                appendLine("令牌为空，未保存：请长按输入框粘贴完整的 github_pat_ 开头令牌")
             } else {
                 TokenStore.put(this, t)
-                etToken.setText("")
-                etToken.hint = "已保存令牌（可直接运行）"
-                appendLine("令牌已保存到本机私有存储")
+                val check = TokenStore.get(this)
+                if (check.isEmpty()) {
+                    appendLine("保存失败：回读为空，请重试或重启 App")
+                } else {
+                    etToken.setText("")
+                    etToken.hint = "已保存令牌（可直接运行）"
+                    appendLine("令牌已保存（长度 ${check.length}，前缀 ${check.take(11)}…）")
+                }
             }
         }
         btnRun.setOnClickListener { startRun() }
 
         appendLine("结果地址：" + GitHubClient.RAW_RESULT)
-        appendLine("只有点「立即运行」才会更新 001；无定时任务、无后台自动执行。")
+        appendLine("只有点「点击运行并更新 001」才会更新 001；无定时任务、无后台自动执行。")
         appendLine("规则：Tcping → 删 -1 与 >100ms → 国家分组、组内延迟升序 → ip:端口#国家编码")
         appendLine("清单以仓库 001_urls.txt 为准（数量不固定），读不到时用内置兜底。")
-        if (saved.isEmpty()) appendLine("先粘贴 GitHub PAT 并点「保存令牌」，再点「点击运行并更新 001」。")
+        if (saved.isEmpty()) appendLine("先粘贴 GitHub PAT 并点「保存令牌」，或直接点运行（会自动保存输入框里的令牌）。")
     }
 
     private fun startRun() {
-        val token = TokenStore.get(this)
+        var token = TokenStore.get(this)
         if (token.isEmpty()) {
-            appendLine("未配置令牌，请先保存")
+            val typed = etToken.text.toString().trim()
+            if (typed.isNotEmpty()) {
+                TokenStore.put(this, typed)
+                token = TokenStore.get(this)
+                appendLine("已自动保存输入框中的令牌")
+            }
+        }
+        if (token.isEmpty()) {
+            appendLine("未保存令牌：请长按上方输入框粘贴 github_pat_ 开头的完整令牌，再点「保存令牌」或直接点运行")
             return
         }
         btnRun.isEnabled = false
