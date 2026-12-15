@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="CF IP 优选 · 001 自动更新"
+        android:text="CF IP 优选 · 点击才更新 001"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -40,15 +40,8 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="立即运行" />
+            android:text="点击运行并更新 001" />
     </LinearLayout>
-
-    <Switch
-        android:id="@+id/swAuto"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="每 6 小时自动更新 001" />
 
     <ProgressBar
         android:id="@+id/progress"
