@@ -13,7 +13,6 @@ on:
   push:
     paths:
       - 'android/**'
-      - '.github/workflows/build-cfip-apk.yml'
 
 permissions:
   contents: write
@@ -30,6 +29,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Use preinstalled Android SDK
         run: |
@@ -50,7 +50,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
