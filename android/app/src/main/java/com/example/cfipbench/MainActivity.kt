@@ -196,7 +196,19 @@ class MainActivity : AppCompatActivity() {
                 appendLine("链接 ${report.outcome.totalUrls} 条 / 成功拉取 ${report.outcome.okUrls} 条")
                 appendLine("唯一 ip:端口 ${report.outcome.uniqueEntries} 个 / 可连通 ${report.outcome.reachable} 个")
                 appendLine("国家分组：" + report.outcome.groups.entries.joinToString { "${it.key}=${it.value}" })
-                appendLine("提交结果：" + if (report.submit == "unchanged") "无变化，跳过提交" else "updated ${report.submit}")
+                val fs = report.outcome.failureStats
+                if (fs.isNotEmpty()) {
+                    appendLine("失败原因：" + fs.entries.sortedByDescending { it.value }
+                        .joinToString { "${it.key}=${it.value}" })
+                }
+                appendLine("提交结果：" + when {
+                    report.submit == "unchanged" -> "无变化，跳过提交"
+                    report.submit.startsWith("empty") -> report.submit
+                    else -> "updated ${report.submit}"
+                })
+                if (report.outcome.lines.isEmpty()) {
+                    appendLine("【注意】本次 0 条符合区间，001 未改动。看上面「失败原因」判断是网络、TLS 还是状态码问题。")
+                }
                 appendLine("---- 结果预览（前 40 行）----")
                 report.outcome.lines.take(40).forEach { appendLine(it) }
                 if (report.outcome.lines.size > 40) {
