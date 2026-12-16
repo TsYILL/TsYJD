@@ -4,10 +4,12 @@ package com.example.cfipbench.core
 data class IpEntry(
     val ip: String,
     val port: Int,
+    /** 订阅原文里的端口字符串，输出时原样使用，绝不改写 */
+    val portRaw: String,
     val remark: String,
     val sourceUrl: String
 ) {
-    val address: String get() = "$ip:$port"
+    val address: String get() = "$ip:$portRaw"
 }
 
 /** 测速 + 国家编码解析后的结果。delayMs == -1 表示超时/不可达 */
