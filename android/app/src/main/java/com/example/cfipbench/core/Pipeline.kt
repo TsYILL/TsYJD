@@ -11,7 +11,7 @@ object Pipeline {
         context: Context,
         urlsOverride: List<String>? = null,
         mode: SpeedMode = SpeedMode.CLASH_META,
-        maxDelay: Int = 300,
+        maxDelay: Int = 1000,
         onStage: (String) -> Unit = {},
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): RunOutcome {
