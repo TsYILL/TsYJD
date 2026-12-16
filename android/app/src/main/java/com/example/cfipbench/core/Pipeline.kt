@@ -5,13 +5,13 @@ import android.content.Context
 /** 全流程编排：抓取 → 提取 → 测速 → 过滤 → 国家编码 → 分组排序 → 生成文档行 */
 object Pipeline {
 
-    /** 只保留 0~100ms 的有效节点：-1（超时/不可达）与 >100（延迟过高）都删掉 */
     const val MIN_DELAY = 0
-    const val MAX_DELAY = 100
 
     suspend fun run(
         context: Context,
         urlsOverride: List<String>? = null,
+        mode: SpeedMode = SpeedMode.CLASH_META,
+        maxDelay: Int = 300,
         onStage: (String) -> Unit = {},
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): RunOutcome {
@@ -24,12 +24,14 @@ object Pipeline {
         onStage("正在提取 ip:端口…")
         val entries = IpParser.parse(pages)
 
-        onStage("正在测速（v2rayN 式 TCPing，共 ${entries.size} 个节点）…")
-        val delays = SpeedTester.test(entries) { d, t -> onProgress(d, t) }
+        val modeName = if (mode == SpeedMode.CLASH_META)
+            "Clash Meta 口径（TCP+TLS+HTTP 请求，校验 200/204）" else "Tcping（仅 TCP 握手）"
+        onStage("正在测速（$modeName，共 ${entries.size} 个节点）…")
+        val delays = SpeedTester.test(entries, mode) { d, t -> onProgress(d, t) }
 
         // 先按延迟过滤，只对保留下来的节点解析国家编码，减少 GeoIP 请求量
-        val keptIdx = delays.indices.filter { delays[it] in MIN_DELAY..MAX_DELAY }
-        onStage("测速完成：可用 ${delays.count { it >= 0 }} 个，符合 0~100ms 的 ${keptIdx.size} 个，正在解析国家编码…")
+        val keptIdx = delays.indices.filter { delays[it] in MIN_DELAY..maxDelay }
+        onStage("测速完成：可用 ${delays.count { it >= 0 }} 个，符合 0~${maxDelay}ms 的 ${keptIdx.size} 个，正在解析国家编码…")
         val kept = keptIdx.map { entries[it] }
         val codes = CountryResolver.resolve(kept)
 
