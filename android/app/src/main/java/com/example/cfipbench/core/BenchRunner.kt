@@ -15,6 +15,8 @@ object BenchRunner {
     suspend fun run(
         context: Context,
         token: String,
+        mode: SpeedMode = SpeedMode.CLASH_META,
+        maxDelay: Int = 300,
         onStage: (String) -> Unit = {},
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): BenchReport {
@@ -23,7 +25,7 @@ object BenchRunner {
             if (urls != null) "链接清单：仓库 001_urls.txt 共 ${urls.size} 条"
             else "链接清单：仓库不可读，启用内置兜底"
         )
-        val outcome = Pipeline.run(context, urls, onStage, onProgress)
+        val outcome = Pipeline.run(context, urls, mode, maxDelay, onStage, onProgress)
         onStage("正在提交到 GitHub 001…")
         val submit = withContext(Dispatchers.IO) { GitHubClient.submit(outcome.lines, token) }
         return BenchReport(
