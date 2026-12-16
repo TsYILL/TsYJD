@@ -64,4 +64,8 @@ jobs:
           tag_name: apk-${{ github.run_number }}
           name: CfIpBench APK #${{ github.run_number }}
           files: android/app/build/outputs/apk/debug/app-debug.apk
-          body: 点击才更新 001 的版本；无定时任务、无后台自动执行。手机直接下载安装。
+          body: |
+            点击才更新 001 的版本；无定时任务、无后台自动执行。
+            测速默认 Clash Meta url-test 同源口径（TCP + TLS + 一次 HTTP 请求，校验 200/204），
+            可用开关切回旧 Tcping；延迟上限默认 1000ms，可自行调整。
+            手机直接下载安装。
