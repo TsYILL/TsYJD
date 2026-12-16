@@ -16,7 +16,7 @@ object BenchRunner {
         context: Context,
         token: String,
         mode: SpeedMode = SpeedMode.CLASH_META,
-        maxDelay: Int = 300,
+        maxDelay: Int = 1000,
         onStage: (String) -> Unit = {},
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): BenchReport {
