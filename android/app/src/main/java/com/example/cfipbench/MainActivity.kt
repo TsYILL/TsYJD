@@ -118,6 +118,7 @@ class MainActivity : AppCompatActivity() {
         appendLine("测速方式、延迟区间用上方按钮选择，选择会被记住。")
         appendLine("Clash Meta 测试点：https://<候选IP>/cdn-cgi/trace，SNI/Host=" + SpeedTester.TEST_HOST)
         appendLine("端口：100% 取自订阅原文 ip:端口，未改写、未固定 443；仅 SNI/Host 为探测用常量")
+        appendLine("探测并发 " + SpeedTester.CONCURRENCY + " / 超时 " + SpeedTester.TIMEOUT_MS + "ms（并发过高会抬高延迟，已压低）")
         appendLine("规则：删 -1 与 >上限 → 国家分组、组内延迟升序 → ip:端口#国家编码")
         appendLine("清单以仓库 001_urls.txt 为准（数量不固定），读不到时用内置兜底。")
         if (saved.isEmpty()) appendLine("先在别处复制完整令牌，再点「粘贴并保存令牌」（自动从剪贴板取），或直接点运行。")
@@ -208,6 +209,9 @@ class MainActivity : AppCompatActivity() {
                 })
                 if (report.outcome.lines.isEmpty()) {
                     appendLine("【注意】本次 0 条符合区间，001 未改动。看上面「失败原因」判断是网络、TLS 还是状态码问题。")
+                } else if (report.outcome.lines.size < 100) {
+                    appendLine("【提示】本次仅 ${report.outcome.lines.size} 条：手机网络视角比电脑宽带慢，可试 300/400ms 档；")
+                    appendLine("        跑之前把本 App 加入 Clash Meta 分应用排除/绕过，或临时关掉 VPN 再测一次对照。")
                 }
                 appendLine("---- 结果预览（前 40 行）----")
                 report.outcome.lines.take(40).forEach { appendLine(it) }
