@@ -19,12 +19,14 @@ object IpParser {
                 if (line.isEmpty() || line.startsWith("#") || line.startsWith("@@@")) continue
                 val m = LINE.matchEntire(line) ?: continue
                 val ip = m.groupValues[1]
-                val port = m.groupValues[2].toIntOrNull() ?: continue
+                val portRaw = m.groupValues[2]
+                val port = portRaw.toIntOrNull() ?: continue
                 if (ip.split(".").any { it.toIntOrNull()?.let { n -> n > 255 } ?: true }) continue
                 if (port !in 1..65535) continue
-                val address = "$ip:$port"
+                // 去重用原文 ip:端口，端口字符串全程不改写
+                val address = "$ip:$portRaw"
                 if (!seen.add(address)) continue
-                out.add(IpEntry(ip, port, m.groupValues[3].trim(), url))
+                out.add(IpEntry(ip, port, portRaw, m.groupValues[3].trim(), url))
             }
         }
         return out
