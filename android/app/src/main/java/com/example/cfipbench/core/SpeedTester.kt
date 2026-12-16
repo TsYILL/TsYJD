@@ -44,6 +44,10 @@ object SpeedTester {
     const val TEST_HOST = "speed.cloudflare.com"
     const val TEST_PATH = "/cdn-cgi/trace"
 
+    /** 手机网络下并发过高会让本地网络栈排队，把测得的延迟整体抬高，故保守取 32 */
+    const val CONCURRENCY = 32
+    const val TIMEOUT_MS = 5000
+
     /** CF 节点常见 TLS 端口；其它端口走明文 HTTP 探测 */
     private val TLS_PORTS = setOf(443, 2053, 2083, 2087, 2096, 8443)
 
@@ -53,8 +57,8 @@ object SpeedTester {
     suspend fun test(
         entries: List<IpEntry>,
         mode: SpeedMode = SpeedMode.CLASH_META,
-        concurrency: Int = 80,
-        timeoutMs: Int = 5000,
+        concurrency: Int = CONCURRENCY,
+        timeoutMs: Int = TIMEOUT_MS,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): SpeedTestOutcome = withContext(Dispatchers.IO) {
         val semaphore = Semaphore(concurrency)
