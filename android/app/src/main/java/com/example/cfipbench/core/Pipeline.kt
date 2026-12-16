@@ -27,7 +27,8 @@ object Pipeline {
         val modeName = if (mode == SpeedMode.CLASH_META)
             "Clash Meta 口径（TCP+TLS+HTTP 请求，校验 200/204）" else "Tcping（仅 TCP 握手）"
         onStage("正在测速（$modeName，共 ${entries.size} 个节点）…")
-        val delays = SpeedTester.test(entries, mode) { d, t -> onProgress(d, t) }
+        val speed = SpeedTester.test(entries, mode) { d, t -> onProgress(d, t) }
+        val delays = speed.delays
 
         // 先按延迟过滤，只对保留下来的节点解析国家编码，减少 GeoIP 请求量
         val keptIdx = delays.indices.filter { delays[it] in MIN_DELAY..maxDelay }
@@ -57,7 +58,8 @@ object Pipeline {
             uniqueEntries = entries.size,
             reachable = delays.count { it >= 0 },
             filtered = lines.size,
-            groups = groups
+            groups = groups,
+            failureStats = speed.failures
         )
     }
 }
