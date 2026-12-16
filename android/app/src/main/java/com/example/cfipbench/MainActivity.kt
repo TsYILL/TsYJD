@@ -2,12 +2,12 @@ package com.example.cfipbench
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
-import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -25,11 +25,22 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etToken: EditText
     private lateinit var btnSaveToken: Button
     private lateinit var btnRun: Button
-    private lateinit var swClashMode: Switch
-    private lateinit var etMaxDelay: EditText
+    private lateinit var btnModeClash: Button
+    private lateinit var btnModeV2: Button
+    private lateinit var btnDelay100: Button
+    private lateinit var btnDelay300: Button
+    private lateinit var btnDelay400: Button
+    private lateinit var btnDelay1000: Button
+    private lateinit var tvHint: TextView
     private lateinit var progress: ProgressBar
     private lateinit var tvStage: TextView
     private lateinit var tvLog: TextView
+
+    private val delayOptions = intArrayOf(100, 300, 400, 1000)
+    private var mode = SpeedMode.CLASH_META
+    private var maxDelay = 1000
+
+    private val prefs by lazy { getSharedPreferences("cfip_prefs", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,8 +48,13 @@ class MainActivity : AppCompatActivity() {
         etToken = findViewById(R.id.etToken)
         btnSaveToken = findViewById(R.id.btnSaveToken)
         btnRun = findViewById(R.id.btnRun)
-        swClashMode = findViewById(R.id.swClashMode)
-        etMaxDelay = findViewById(R.id.etMaxDelay)
+        btnModeClash = findViewById(R.id.btnModeClash)
+        btnModeV2 = findViewById(R.id.btnModeV2)
+        btnDelay100 = findViewById(R.id.btnDelay100)
+        btnDelay300 = findViewById(R.id.btnDelay300)
+        btnDelay400 = findViewById(R.id.btnDelay400)
+        btnDelay1000 = findViewById(R.id.btnDelay1000)
+        tvHint = findViewById(R.id.tvHint)
         progress = findViewById(R.id.progress)
         tvStage = findViewById(R.id.tvStage)
         tvLog = findViewById(R.id.tvLog)
@@ -47,6 +63,20 @@ class MainActivity : AppCompatActivity() {
         etToken.inputType = InputType.TYPE_CLASS_TEXT
         etToken.setSingleLine(true)
         btnSaveToken.text = "粘贴并保存令牌"
+
+        // 恢复上次选择（测速方式 + 延迟区间），首次安装用 Clash Meta / 1000ms
+        mode = if (prefs.getString("mode", "clash") == "v2") SpeedMode.TCPING
+        else SpeedMode.CLASH_META
+        maxDelay = prefs.getInt("maxDelay", 1000)
+        if (maxDelay !in delayOptions) maxDelay = 1000
+
+        btnModeClash.setOnClickListener { mode = SpeedMode.CLASH_META; applySelection() }
+        btnModeV2.setOnClickListener { mode = SpeedMode.TCPING; applySelection() }
+        val delayButtons = arrayOf(btnDelay100, btnDelay300, btnDelay400, btnDelay1000)
+        for (i in delayButtons.indices) {
+            delayButtons[i].setOnClickListener { maxDelay = delayOptions[i]; applySelection() }
+        }
+        applySelection()
 
         var saved = TokenStore.get(this)
         if (saved.isNotEmpty() && !isTokenValid(saved)) {
@@ -85,12 +115,42 @@ class MainActivity : AppCompatActivity() {
 
         appendLine("结果地址：" + GitHubClient.RAW_RESULT)
         appendLine("只有点「点击运行并更新 001」才会更新 001；无定时任务、无后台自动执行。")
-        appendLine("测速口径：Clash Meta url-test 同源（TCP+TLS+HTTP 请求，校验 200/204），关开关可回退旧 Tcping")
-        appendLine("测试点：https://<候选IP>/cdn-cgi/trace，SNI/Host=" + SpeedTester.TEST_HOST)
-        appendLine("规则：删 -1 与 >上限ms → 国家分组、组内延迟升序 → ip:端口#国家编码")
-        appendLine("上限默认 1000ms：实测全链路约 500~900ms（Tcping 才几十 ms，多了 TLS+HTTP 两段往返），可自行调")
+        appendLine("测速方式、延迟区间用上方按钮选择，选择会被记住。")
+        appendLine("Clash Meta 测试点：https://<候选IP>/cdn-cgi/trace，SNI/Host=" + SpeedTester.TEST_HOST)
+        appendLine("端口：100% 取自订阅原文 ip:端口，未改写、未固定 443；仅 SNI/Host 为探测用常量")
+        appendLine("规则：删 -1 与 >上限 → 国家分组、组内延迟升序 → ip:端口#国家编码")
         appendLine("清单以仓库 001_urls.txt 为准（数量不固定），读不到时用内置兜底。")
         if (saved.isEmpty()) appendLine("先在别处复制完整令牌，再点「粘贴并保存令牌」（自动从剪贴板取），或直接点运行。")
+    }
+
+    /** 刷新按钮选中态、提示文案，并持久化本次选择 */
+    private fun applySelection() {
+        paint(btnModeClash, mode == SpeedMode.CLASH_META)
+        paint(btnModeV2, mode == SpeedMode.TCPING)
+        val buttons = arrayOf(btnDelay100, btnDelay300, btnDelay400, btnDelay1000)
+        for (i in buttons.indices) paint(buttons[i], delayOptions[i] == maxDelay)
+
+        val modeName = if (mode == SpeedMode.CLASH_META)
+            "Clash Meta（真实 HTTP(S) 请求 + 状态码校验）" else "v2rayN Tcping（仅 TCP 握手）"
+        tvHint.text = when {
+            mode == SpeedMode.CLASH_META && maxDelay <= 400 ->
+                "当前：$modeName / 0~${maxDelay}ms。注意：全链路实测约 500~900ms，此上限可能只剩很少结果"
+            mode == SpeedMode.TCPING && maxDelay >= 1000 ->
+                "当前：$modeName / 0~${maxDelay}ms。Tcping 数值多为几十 ms，此上限几乎保留全部可连通 IP"
+            else -> "当前：$modeName / 0~${maxDelay}ms"
+        }
+        prefs.edit()
+            .putString("mode", if (mode == SpeedMode.CLASH_META) "clash" else "v2")
+            .putInt("maxDelay", maxDelay)
+            .apply()
+    }
+
+    private fun paint(b: Button, selected: Boolean) {
+        val d = GradientDrawable()
+        d.cornerRadius = 6f * resources.displayMetrics.density
+        d.setColor(if (selected) 0xFF1565C0.toInt() else 0xFFE3E6EA.toInt())
+        b.background = d
+        b.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFF37474F.toInt())
     }
 
     private fun startRun() {
@@ -110,13 +170,14 @@ class MainActivity : AppCompatActivity() {
         }
         btnRun.isEnabled = false
         progress.progress = 0
-        val mode = if (swClashMode.isChecked) SpeedMode.CLASH_META else SpeedMode.TCPING
-        val maxDelay = etMaxDelay.text.toString().trim().toIntOrNull()?.coerceIn(1, 5000) ?: 1000
+        // 运行中若再点按钮，不影响本次跑批
+        val runMode = mode
+        val runMax = maxDelay
         appendLine("")
         appendLine("===== 开始 =====")
-        appendLine("测速口径：" + if (mode == SpeedMode.CLASH_META)
-            "Clash Meta 同源（真实 HTTP(S) 请求 + 状态码校验）" else "Tcping（仅 TCP 握手）")
-        appendLine("延迟上限：${maxDelay}ms")
+        appendLine("测速方式：" + if (runMode == SpeedMode.CLASH_META)
+            "Clash Meta 同源（真实 HTTP(S) 请求 + 状态码校验）" else "v2rayN Tcping（仅 TCP 握手）")
+        appendLine("延迟区间：删 -1，保留 0~${runMax}ms")
         lifecycleScope.launch {
             try {
                 appendLine("自检：连接 GitHub API…")
@@ -124,7 +185,7 @@ class MainActivity : AppCompatActivity() {
                 appendLine("自检：API 正常，清单 ${probe.first?.lines()?.size ?: 0} 行")
                 val report = withContext(Dispatchers.Default) {
                     BenchRunner.run(
-                        this@MainActivity, token, mode, maxDelay,
+                        this@MainActivity, token, runMode, runMax,
                         onStage = { s -> runOnUiThread { tvStage.text = s; appendLine("[阶段] $s") } },
                         onProgress = { d, t -> runOnUiThread { progress.max = t; progress.progress = d } }
                     )
@@ -153,6 +214,8 @@ class MainActivity : AppCompatActivity() {
                         appendLine("诊断：令牌无效或权限不足，确认复制的是完整一行且权限含 Contents: Read and write")
                     msg.contains("GET 001_urls.txt") || msg.contains("PUT 001") ->
                         appendLine("诊断：GitHub API 请求失败，多为手机网络连不上 api.github.com，换网络或开代理后重试")
+                    msg.contains("结果为空") ->
+                        appendLine("诊断：当前组合下没有符合区间的 IP，把上限调大（如 400/1000ms）后重试")
                     msg.contains("timeout", true) || msg.contains("failed to connect", true) ||
                             msg.contains("Unable to resolve", true) || msg.contains("ECONN", true) ->
                         appendLine("诊断：网络超时或域名不可解析，换网络或开代理后重试")
