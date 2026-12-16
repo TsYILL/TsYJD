@@ -88,7 +88,7 @@ class MainActivity : AppCompatActivity() {
         appendLine("测速口径：Clash Meta url-test 同源（TCP+TLS+HTTP 请求，校验 200/204），关开关可回退旧 Tcping")
         appendLine("测试点：https://<候选IP>/cdn-cgi/trace，SNI/Host=" + SpeedTester.TEST_HOST)
         appendLine("规则：删 -1 与 >上限ms → 国家分组、组内延迟升序 → ip:端口#国家编码")
-        appendLine("上限默认 300ms：全链路延迟天然比 Tcping 大（多 TLS+HTTP 两段往返），可自行调")
+        appendLine("上限默认 1000ms：实测全链路约 500~900ms（Tcping 才几十 ms，多了 TLS+HTTP 两段往返），可自行调")
         appendLine("清单以仓库 001_urls.txt 为准（数量不固定），读不到时用内置兜底。")
         if (saved.isEmpty()) appendLine("先在别处复制完整令牌，再点「粘贴并保存令牌」（自动从剪贴板取），或直接点运行。")
     }
@@ -111,7 +111,7 @@ class MainActivity : AppCompatActivity() {
         btnRun.isEnabled = false
         progress.progress = 0
         val mode = if (swClashMode.isChecked) SpeedMode.CLASH_META else SpeedMode.TCPING
-        val maxDelay = etMaxDelay.text.toString().trim().toIntOrNull()?.coerceIn(1, 5000) ?: 300
+        val maxDelay = etMaxDelay.text.toString().trim().toIntOrNull()?.coerceIn(1, 5000) ?: 1000
         appendLine("")
         appendLine("===== 开始 =====")
         appendLine("测速口径：" + if (mode == SpeedMode.CLASH_META)
