@@ -46,7 +46,7 @@ object SpeedTester {
     suspend fun test(
         entries: List<IpEntry>,
         mode: SpeedMode = SpeedMode.CLASH_META,
-        concurrency: Int = 120,
+        concurrency: Int = 80,
         timeoutMs: Int = 3000,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): List<Int> = withContext(Dispatchers.IO) {
