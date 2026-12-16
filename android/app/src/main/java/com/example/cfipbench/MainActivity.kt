@@ -7,11 +7,14 @@ import android.text.InputType
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
+import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.cfipbench.core.BenchRunner
 import com.example.cfipbench.core.GitHubClient
+import com.example.cfipbench.core.SpeedMode
+import com.example.cfipbench.core.SpeedTester
 import com.example.cfipbench.core.TokenStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,6 +25,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etToken: EditText
     private lateinit var btnSaveToken: Button
     private lateinit var btnRun: Button
+    private lateinit var swClashMode: Switch
+    private lateinit var etMaxDelay: EditText
     private lateinit var progress: ProgressBar
     private lateinit var tvStage: TextView
     private lateinit var tvLog: TextView
@@ -32,6 +37,8 @@ class MainActivity : AppCompatActivity() {
         etToken = findViewById(R.id.etToken)
         btnSaveToken = findViewById(R.id.btnSaveToken)
         btnRun = findViewById(R.id.btnRun)
+        swClashMode = findViewById(R.id.swClashMode)
+        etMaxDelay = findViewById(R.id.etMaxDelay)
         progress = findViewById(R.id.progress)
         tvStage = findViewById(R.id.tvStage)
         tvLog = findViewById(R.id.tvLog)
@@ -78,7 +85,10 @@ class MainActivity : AppCompatActivity() {
 
         appendLine("结果地址：" + GitHubClient.RAW_RESULT)
         appendLine("只有点「点击运行并更新 001」才会更新 001；无定时任务、无后台自动执行。")
-        appendLine("规则：Tcping → 删 -1 与 >100ms → 国家分组、组内延迟升序 → ip:端口#国家编码")
+        appendLine("测速口径：Clash Meta url-test 同源（TCP+TLS+HTTP 请求，校验 200/204），关开关可回退旧 Tcping")
+        appendLine("测试点：https://<候选IP>/cdn-cgi/trace，SNI/Host=" + SpeedTester.TEST_HOST)
+        appendLine("规则：删 -1 与 >上限ms → 国家分组、组内延迟升序 → ip:端口#国家编码")
+        appendLine("上限默认 300ms：全链路延迟天然比 Tcping 大（多 TLS+HTTP 两段往返），可自行调")
         appendLine("清单以仓库 001_urls.txt 为准（数量不固定），读不到时用内置兜底。")
         if (saved.isEmpty()) appendLine("先在别处复制完整令牌，再点「粘贴并保存令牌」（自动从剪贴板取），或直接点运行。")
     }
@@ -100,8 +110,13 @@ class MainActivity : AppCompatActivity() {
         }
         btnRun.isEnabled = false
         progress.progress = 0
+        val mode = if (swClashMode.isChecked) SpeedMode.CLASH_META else SpeedMode.TCPING
+        val maxDelay = etMaxDelay.text.toString().trim().toIntOrNull()?.coerceIn(1, 5000) ?: 300
         appendLine("")
         appendLine("===== 开始 =====")
+        appendLine("测速口径：" + if (mode == SpeedMode.CLASH_META)
+            "Clash Meta 同源（真实 HTTP(S) 请求 + 状态码校验）" else "Tcping（仅 TCP 握手）")
+        appendLine("延迟上限：${maxDelay}ms")
         lifecycleScope.launch {
             try {
                 appendLine("自检：连接 GitHub API…")
@@ -109,7 +124,7 @@ class MainActivity : AppCompatActivity() {
                 appendLine("自检：API 正常，清单 ${probe.first?.lines()?.size ?: 0} 行")
                 val report = withContext(Dispatchers.Default) {
                     BenchRunner.run(
-                        this@MainActivity, token,
+                        this@MainActivity, token, mode, maxDelay,
                         onStage = { s -> runOnUiThread { tvStage.text = s; appendLine("[阶段] $s") } },
                         onProgress = { d, t -> runOnUiThread { progress.max = t; progress.progress = d } }
                     )
