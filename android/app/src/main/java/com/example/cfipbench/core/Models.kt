@@ -27,5 +27,7 @@ data class RunOutcome(
     val uniqueEntries: Int,
     val reachable: Int,
     val filtered: Int,
-    val groups: Map<String, Int>
+    val groups: Map<String, Int>,
+    /** 失败原因分布，例如 tls_fail=300 / status_403=20，用于定位「全部失败」 */
+    val failureStats: Map<String, Int> = emptyMap()
 )
