@@ -43,31 +43,102 @@
             android:text="点击运行并更新 001" />
     </LinearLayout>
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="测速方式"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:orientation="horizontal">
 
-        <Switch
-            android:id="@+id/swClashMode"
+        <Button
+            android:id="@+id/btnModeClash"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:checked="true"
-            android:text="Clash Meta 口径（关=旧 Tcping）"
+            android:minHeight="40dp"
+            android:text="Clash Meta"
             android:textSize="12sp" />
 
-        <EditText
-            android:id="@+id/etMaxDelay"
-            android:layout_width="96dp"
+        <Button
+            android:id="@+id/btnModeV2"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:hint="上限ms"
-            android:inputType="number"
-            android:singleLine="true"
-            android:text="1000"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:minHeight="40dp"
+            android:text="v2rayN Tcping"
             android:textSize="12sp" />
     </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="延迟区间（删 -1，保留 0~上限）"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnDelay100"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="40dp"
+            android:text="100ms"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnDelay300"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:minHeight="40dp"
+            android:text="300ms"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnDelay400"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:minHeight="40dp"
+            android:text="400ms"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnDelay1000"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:minHeight="40dp"
+            android:text="1000ms"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text=""
+        android:textColor="#B71C1C"
+        android:textSize="11sp" />
 
     <ProgressBar
         android:id="@+id/progress"
